@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d150f" />
+  <meta name="description" content="اطلس زنده مینیاتوری — برنامه PWA مدیریت پروژه‌های معماری مینیاتوری، نقشه تعاملی جهان، تایم‌لاین ASMR و همگام‌سازی واقعی با گوگل درایو." />
+  <title>Atlas Studio — اطلس زنده مینیاتوری</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Persian Font: Vazirmatn with safe system fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Map & OAuth CDN Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js" defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="Atlas Studio" class="brand-icon" />
+      <div class="brand-text">
+        <span class="brand-title">Atlas Studio</span>
+        <span class="brand-sub">اطلس زنده مینیاتوری</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="header-sync-badge" class="sync-badge" type="button" title="وضعیت همگام‌سازی">
+        <span class="sync-dot"></span>
+        <span id="header-sync-text">فقط محلی</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- TAB 1: MAP -->
+    <section id="tab-map" class="tab-panel active" aria-label="نقشه تعاملی جهان">
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div id="kpi-total" class="kpi-val ltr-num">0</div>
+          <div class="kpi-label">تایل‌های فعال</div>
+        </div>
+        <div class="kpi-card">
+          <div id="kpi-blender" class="kpi-val ltr-num">0</div>
+          <div class="kpi-label">در بلندر / رندر</div>
+        </div>
+        <div class="kpi-card">
+          <div id="kpi-published" class="kpi-val ltr-num">0</div>
+          <div class="kpi-label">منتشر شده</div>
+        </div>
+        <div class="kpi-card">
+          <div id="kpi-minutes" class="kpi-val ltr-num">0:00</div>
+          <div class="kpi-label">مجموع زمان</div>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <input id="map-search" class="input" type="search" placeholder="جستجوی کشور روی نقشه (فارسی یا انگلیسی)..." autocomplete="off" />
+          <div id="map-search-results" class="search-results"></div>
+        </div>
+      </div>
+
+      <div id="map-status-chips" class="chip-row" aria-label="فیلتر وضعیت روی نقشه"></div>
+
+      <div class="map-card">
+        <svg id="world-map" role="img" aria-label="نقشه تعاملی جهان Atlas Studio"></svg>
+        <div id="map-tooltip" class="map-tooltip">یک کشور را لمس کنید تا تایل باز شود</div>
+        <div class="map-controls">
+          <button id="zoom-in" class="map-btn" type="button" aria-label="بزرگ‌نمایی">+</button>
+          <button id="zoom-out" class="map-btn" type="button" aria-label="کوچک‌نمایی">−</button>
+          <button id="zoom-reset" class="map-btn" type="button" aria-label="بازنشانی نما">⌖</button>
+        </div>
+        <div id="map-offline" class="map-offline">
+          <strong>نقشه جهان در حالت آفلاین در دسترس نیست</strong>
+          <span style="font-size:12px;">برای بارگذاری اولیه فایل TopoJSON اتصال اینترنت لازم است. تمام تایل‌های ذخیره‌شده همچنان در تب «تایل‌ها» قابل مشاهده و ویرایش هستند.</span>
+          <button id="map-retry-btn" class="btn btn-primary btn-sm" type="button">تلاش مجدد</button>
+        </div>
+      </div>
+
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#32261c;border:1px solid #5b4531;"></span>شروع‌نشده</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#5c4b2b;"></span>برنامه‌ریزی</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#355469;"></span>دارایی آماده</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#694127;"></span>در بلندر</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#4d3d6e;"></span>رندر شده</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#295a45;"></span>منتشر شده</span>
+      </div>
+
+      <div id="clean-start-banner" class="card" style="margin-top:12px;">
+        <div class="card-title">شروع کاملاً تمیز (بدون اپیزود قفل‌شده)</div>
+        <p class="card-desc">هیچ کشوری از پیش قفل نشده است. روی هر کشور دلخواه ضربه بزنید تا اولین تایل خودتان را بسازید، یا در صورت نیاز قالب‌های نمونه را بارگذاری کنید.</p>
+        <div class="btn-row">
+          <button id="btn-load-samples-map" class="btn btn-sm" type="button">بارگذاری قالب‌های نمونه</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TILES -->
+    <section id="tab-tiles" class="tab-panel" aria-label="فهرست تایل‌ها">
+      <div class="search-bar">
+        <input id="tiles-search" class="input" type="search" placeholder="فیلتر تایل‌ها بر اساس نام کشور، سازه یا دوره..." />
+      </div>
+      <div id="tiles-status-chips" class="chip-row"></div>
+      <div id="tiles-grid" class="tiles-grid"></div>
+    </section>
+
+    <!-- TAB 3: LONG-FORM -->
+    <section id="tab-longform" class="tab-panel" aria-label="تدوین بلند">
+      <div class="card">
+        <div class="card-title">
+          <span>سازنده مانیفست ویدیوی بلند (۵+ دقیقه)</span>
+          <span id="lf-duration-badge" class="status-pill planning ltr-num">0:00 / 5:00+</span>
+        </div>
+        <p class="card-desc">تایل‌های فعال را به ترتیب دلخواه بچینید تا یک ویدیوی تکامل معماری بلند (حداقل ۳۰۰ ثانیه) بسازید و فایل JSON را برای خط تولید یا تدوین خروجی بگیرید.</p>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="lf-title">عنوان ویدیوی بلند</label>
+            <input id="lf-title" class="input" type="text" placeholder="مثلاً: تکامل معماری جهان در مینیاتور" />
+          </div>
+          <div class="field">
+            <label for="lf-transition">افکت انتقال بین تایل‌ها</label>
+            <select id="lf-transition" class="select">
+              <option value="atlas_map_fly">پرواز روی نقشه اطلس (Map Fly)</option>
+              <option value="match_cut_wood">کات هم‌جهت چوبی (Match Cut)</option>
+              <option value="crossfade_asmr">کراس‌فید با پل صوتی ASMR</option>
+              <option value="hard_cut">کات مستقیم</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="lf-add-select">افزودن تایل به ترتیب پخش</label>
+          <div style="display:flex;gap:8px;">
+            <select id="lf-add-select" class="select"></select>
+            <button id="lf-add-btn" class="btn btn-primary btn-sm" type="button" style="flex-shrink:0;">افزودن</button>
+          </div>
+        </div>
+
+        <div id="lf-list"></div>
+
+        <div class="btn-row" style="margin-top:10px;">
+          <button id="lf-copy-btn" class="btn btn-primary btn-sm" type="button">کپی Manifest JSON</button>
+          <button id="lf-download-btn" class="btn btn-sm" type="button">دانلود JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">پیش‌نمایش مانیفست خروجی</div>
+        <pre id="lf-preview" class="code-box">{}</pre>
+      </div>
+    </section>
+
+    <!-- TAB 4: ASSETS & SKILL -->
+    <section id="tab-assets" class="tab-panel" aria-label="دارایی‌ها و اسکیل">
+      <div class="card">
+        <div class="card-title">قانون دائمی تولید: Asset-First</div>
+        <p class="card-desc">در تمام پروژه‌های Atlas Studio، مدل‌سازی دستی سازه‌های پیچیده از صفر ممنوع است تا کیفیت فوتورئال و سرعت تولید حفظ شود:</p>
+        <ul style="margin:6px 0 12px;padding-right:18px;font-size:13px;color:var(--text-main);">
+          <li>ابتدا دارایی‌های آماده <strong>CC0 / GLB / PBR</strong> را از منابع تاییدشده پیدا و دانلود کن.</li>
+          <li>از <strong>Blender 5.x</strong> فقط به عنوان مونتاژکننده، نورپرداز، شیدر و انیماتور استفاده کن.</li>
+          <li>رندر نهایی با <strong>Colab T4 (Cycles)</strong> انجام می‌شود.</li>
+          <li>صداسازی ASMR به‌صورت خودکار با <strong>Python pedalboard + FFmpeg</strong> از روی فایل <code class="ltr">timeline_events.json</code> همگام می‌شود.</li>
+          <li>مدت هدف هر شورت/تایل همواره بین <strong>۶۰ تا ۱۸۰ ثانیه @ 30fps</strong> است (هرگز کمتر از ۶۰ ثانیه).</li>
+        </ul>
+        <button id="btn-copy-global-rule" class="btn btn-primary btn-sm" type="button">کپی قانون پایه برای ایجنت</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">بانک منابع تاییدشده CC0 و صدا</div>
+        <p class="card-desc">لینک‌های مستقیم و تاییدشده برای مدل‌های سه‌بعدی، تکسچرهای PBR و افکت‌های صوتی چوب و ساخت‌وساز:</p>
+        <div id="asset-hub-grid" class="asset-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SYNC & SETTINGS -->
+    <section id="tab-settings" class="tab-panel" aria-label="همگام‌سازی و تنظیمات">
+      <div class="card">
+        <div class="card-title">
+          <span>همگام‌سازی واقعی با گوگل درایو</span>
+          <span id="settings-sync-badge" class="sync-badge"><span class="sync-dot"></span><span id="settings-sync-text">فقط محلی</span></span>
+        </div>
+        <p class="card-desc">فایل وضعیت پروژه در مسیر <code class="ltr">Atlas_Studio/atlas_studio_state.json</code> با دسترسی محدود <code class="ltr">drive.file</code> ذخیره و بازیابی می‌شود. بدون OAuth هم برنامه به‌صورت کامل آفلاین با <code class="ltr">localStorage</code> کار می‌کند.</p>
+
+        <div id="sync-message-box" class="notice" style="display:none;"></div>
+
+        <div class="field">
+          <label for="oauth-client-id">
+            <span>Google OAuth Web Client ID</span>
+            <button id="btn-open-oauth-guide" class="btn btn-sm" type="button" style="padding:2px 8px;font-size:11px;">راهنمای قدم‌به‌قدم ساخت</button>
+          </label>
+          <input id="oauth-client-id" class="input ltr" type="text" placeholder="1234567890-abcdef.apps.googleusercontent.com" />
+        </div>
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button id="btn-save-client-id" class="btn btn-sm" type="button">ذخیره Client ID</button>
+          <button id="btn-drive-connect" class="btn btn-primary btn-sm" type="button">اتصال به Google Drive</button>
+          <button id="btn-drive-disconnect" class="btn btn-sm" type="button">قطع اتصال</button>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-drive-push" class="btn btn-primary btn-sm" type="button">ذخیره / همگام‌سازی همین حالا</button>
+          <button id="btn-drive-pull" class="btn btn-sm" type="button">دریافت از Drive</button>
+        </div>
+
+        <div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);">
+          <div>آخرین تغییر محلی: <span id="meta-local-updated" class="ltr-num">—</span></div>
+          <div>آخرین همگام‌سازی موفق: <span id="meta-last-synced" class="ltr-num">—</span></div>
+          <div>دامنه فعلی (Origin): <code id="meta-origin" class="ltr"></code></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">پشتیبان‌گیری دستی JSON</div>
+        <p class="card-desc">برای انتقال بین موبایل، لپ‌تاپ یا ارائه مستقیم به ایجنت‌های کدنویسی می‌توانید فایل <code class="ltr">atlas_studio_state.json</code> را خروجی یا درون‌ریزی کنید.</p>
+        <div class="btn-row">
+          <button id="btn-export-state" class="btn btn-sm" type="button">خروجی atlas_studio_state.json</button>
+          <label class="btn btn-sm" for="input-import-state" style="cursor:pointer;">درون‌ریزی JSON</label>
+          <input id="input-import-state" type="file" accept="application/json,.json" class="sr-only" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">قالب‌های نمونه و بازنشانی</div>
+        <p class="card-desc">قالب‌های نمونه فقط برای آشنایی با ساختار تایل و رویدادهای ASMR هستند و هیچ کشوری را به‌عنوان اپیزود ۱ قفل نمی‌کنند.</p>
+        <div class="btn-row">
+          <button id="btn-load-samples" class="btn btn-sm" type="button">بارگذاری قالب‌های نمونه</button>
+          <button id="btn-reset-blank" class="btn btn-danger btn-sm" type="button">بازنشانی کامل به حالت خالی</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom-Sheet Tile Inspector -->
+  <div id="tile-sheet-backdrop" class="sheet-backdrop" aria-hidden="true">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-country-name">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <h2 id="sheet-country-name" class="sheet-title">نام کشور</h2>
+          <div id="sheet-country-meta" class="sheet-sub ltr">ISO: —</div>
+        </div>
+        <button id="sheet-close-btn" class="btn btn-sm" type="button" aria-label="بستن">بستن ✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f-era">دوره / سال تاریخی</label>
+            <input id="f-era" class="input" type="text" placeholder="مثلاً: دوره ادو / 1680 میلادی" />
+          </div>
+          <div class="field">
+            <label for="f-status">وضعیت تولید</label>
+            <select id="f-status" class="select">
+              <option value="unstarted">شروع‌نشده</option>
+              <option value="planning">برنامه‌ریزی</option>
+              <option value="assets">دارایی آماده</option>
+              <option value="blender">در بلندر</option>
+              <option value="rendered">رندر شده</option>
+              <option value="published">منتشر شده</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-structure">سازه مینیاتوری</label>
+          <input id="f-structure" class="input" type="text" placeholder="مثلاً: خانه چوبی سنتی / قلعه سنگی" />
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f-duration">
+              <span>مدت هدف (ثانیه @ 30fps)</span>
+              <span id="f-duration-label" class="ltr-num" style="color:var(--amber-bright);">90s / 2700f</span>
+            </label>
+            <input id="f-duration" class="range-input" type="range" min="60" max="180" step="5" value="90" />
+          </div>
+          <div class="field">
+            <label for="f-sequences">تعداد سکانس‌ها</label>
+            <input id="f-sequences" class="input ltr" type="number" min="1" max="50" value="6" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-blend-url">لینک فایل <code class="ltr">.blend</code> در درایو</label>
+          <input id="f-blend-url" class="input ltr" type="url" placeholder="https://drive.google.com/file/d/..." />
+        </div>
+
+        <div class="field">
+          <label for="f-assets">لینک دارایی‌ها / GLB / تکسچر (هر خط یک لینک)</label>
+          <textarea id="f-assets" class="textarea ltr" placeholder="https://polyhaven.com/a/roof_tiles&#10;https://quaternius.com/"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-asmr">پروفایل صدای ASMR / Foley</label>
+          <input id="f-asmr" class="input" type="text" placeholder="مثلاً: اره چوب خشک، تبر، تق‌تق سفال سقف، نسیم جنگل" />
+        </div>
+
+        <div class="field">
+          <label for="f-notes">یادداشت‌های فنی و کارگردانی</label>
+          <textarea id="f-notes" class="textarea" placeholder="نورپردازی، زاویه دوربین، تنظیمات Cycles T4 یا نکات تدوین..."></textarea>
+        </div>
+
+        <!-- Embedded Sequence & timeline_events.json Mini-Builder -->
+        <div class="card" style="background:var(--bg-card-elevated);margin-top:12px;">
+          <div class="card-title" style="font-size:14px;">
+            <span>سازنده رویدادهای صدا (<code class="ltr">timeline_events.json</code>)</span>
+          </div>
+          <div class="field-grid-2" style="margin-bottom:6px;">
+            <input id="ev-time" class="input ltr" type="number" min="0" step="0.1" placeholder="ثانیه (مثلاً 12.5)" />
+            <select id="ev-type" class="select ltr">
+              <option value="axe_hit">axe_hit</option>
+              <option value="wood_crack">wood_crack</option>
+              <option value="tree_thud">tree_thud</option>
+              <option value="saw_cut">saw_cut</option>
+              <option value="beam_snap">beam_snap</option>
+              <option value="tile_click">tile_click</option>
+              <option value="hammer_tap">hammer_tap</option>
+              <option value="stone_place">stone_place</option>
+              <option value="ambient_wind">ambient_wind</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="ev-note" class="input" type="text" placeholder="توضیح کوتاه (اختیاری)" />
+            <button id="ev-add-btn" class="btn btn-primary btn-sm" type="button" style="flex-shrink:0;">افزودن</button>
+          </div>
+          <div id="ev-list" class="event-list"></div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button id="ev-copy-btn" class="btn btn-sm" type="button">کپی JSON</button>
+            <button id="ev-download-btn" class="btn btn-sm" type="button">دانلود timeline_events.json</button>
+          </div>
+        </div>
+
+        <!-- 1-Tap Prompt Generator -->
+        <div class="card" style="background:var(--bg-card-elevated);">
+          <div class="card-title" style="font-size:14px;">پرامپت آماده برای Gemini Neon / Codex</div>
+          <p class="card-desc">شامل قانون دائمی Asset-First، رندر Colab T4 Cycles و سینک صدای Python pedalboard + FFmpeg.</p>
+          <pre id="prompt-preview" class="code-box"></pre>
+          <div class="btn-row" style="margin-top:8px;">
+            <button id="btn-copy-prompt" class="btn btn-primary btn-sm" type="button">کپی تک‌ضربه‌ای پرامپت</button>
+          </div>
+        </div>
+
+        <div class="btn-row" style="justify-content:space-between;margin-top:12px;">
+          <button id="sheet-delete-btn" class="btn btn-danger btn-sm" type="button">حذف از فهرست فعال</button>
+          <button id="sheet-save-btn" class="btn btn-primary" type="button">ذخیره تغییرات تایل</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OAuth Setup Guide Modal -->
+  <div id="oauth-modal-backdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3>راهنمای قدم‌به‌قدم ساخت Google OAuth Web Client ID</h3>
+      <ol>
+        <li>به <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" style="color:var(--amber-bright);">Google Cloud Console</a> بروید و یک پروژه رایگان بسازید (مثلاً <code class="ltr">Atlas Studio Sync</code>).</li>
+        <li>از منوی <strong>APIs &amp; Services → Library</strong> گزینه <strong>Google Drive API</strong> را پیدا و فعال (Enable) کنید.</li>
+        <li>در بخش <strong>OAuth consent screen</strong> نوع <strong>External</strong> را انتخاب کنید، نام اپ را <code class="ltr">Atlas Studio</code> بگذارید و ایمیل خودتان را در لیست <strong>Test users</strong> اضافه کنید.</li>
+        <li>به <strong>Credentials → Create Credentials → OAuth client ID</strong> بروید و نوع <strong>Web application</strong> را انتخاب کنید.</li>
+        <li>در بخش <strong>Authorized JavaScript origins</strong> آدرس دقیق محل دیپلوی اپ (مثلاً <code id="modal-origin-example" class="ltr">https://username.github.io</code>) را بدون اسلش انتهایی وارد کنید.</li>
+        <li>مقدار <strong>Client ID</strong> تولیدشده را کپی کرده، در تب <strong>درایو</strong> وارد و روی <strong>ذخیره Client ID</strong> بزنید.</li>
+      </ol>
+      <div class="notice ok">اسکوپ این برنامه فقط <code class="ltr">drive.file</code> است؛ یعنی فقط به فایل‌هایی دسترسی دارد که خودش در پوشه <code class="ltr">Atlas_Studio</code> می‌سازد.</div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button id="oauth-modal-close" class="btn btn-primary btn-sm" type="button">متوجه شدم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conflict Modal -->
+  <div id="conflict-modal-backdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3>هشدار تعارض نسخه (Drive Conflict)</h3>
+      <p style="font-size:13px;color:var(--text-muted);">نسخه فایل <code class="ltr">atlas_studio_state.json</code> در گوگل درایو جدیدتر از آخرین نسخه همگام‌شده روی این دستگاه است. کدام نسخه حفظ شود؟</p>
+      <div style="font-size:12px;margin-bottom:12px;">
+        <div>زمان درایو: <span id="conflict-remote-time" class="ltr-num">—</span></div>
+        <div>زمان محلی: <span id="conflict-local-time" class="ltr-num">—</span></div>
+      </div>
+      <div class="btn-row">
+        <button id="conflict-pull-btn" class="btn btn-primary btn-sm" type="button">دریافت نسخه درایو (پیشنهادی)</button>
+        <button id="conflict-overwrite-btn" class="btn btn-danger btn-sm" type="button">بازنویسی درایو با نسخه محلی</button>
+        <button id="conflict-cancel-btn" class="btn btn-sm" type="button">انصراف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar (5 Tabs) -->
+  <nav class="bottom-nav" aria-label="ناوبری اصلی">
+    <button class="nav-btn active" data-tab="map" type="button">
+      <span class="nav-icon" aria-hidden="true">🗺️</span>
+      <span>نقشه</span>
+    </button>
+    <button class="nav-btn" data-tab="tiles" type="button">
+      <span class="nav-icon" aria-hidden="true">🧱</span>
+      <span>تایل‌ها</span>
+    </button>
+    <button class="nav-btn" data-tab="longform" type="button">
+      <span class="nav-icon" aria-hidden="true">🎬</span>
+      <span>تدوین بلند</span>
+    </button>
+    <button class="nav-btn" data-tab="assets" type="button">
+      <span class="nav-icon" aria-hidden="true">🧰</span>
+      <span>دارایی و اسکیل</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" type="button">
+      <span class="nav-icon" aria-hidden="true">☁️</span>
+      <span>درایو</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="drive-sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
