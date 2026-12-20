@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas-studio.local/schemas/atlas_studio_state.schema.json",
+  "title": "Atlas Studio Ledger State Schema (v2)",
+  "description": "Shared single source of truth schema between user and AI agents for Atlas_Studio/atlas_studio_state.json. Strictly enforces 60-180s (1,800-5,400 frames @ 30fps, 9:16 vertical) and never locks any country as Episode 1.",
+  "type": "object",
+  "required": ["schemaVersion", "updatedAt", "constraints", "episodes"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "2.0.0"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "constraints": {
+      "type": "object",
+      "required": ["minDurationSec", "maxDurationSec", "fps", "aspectRatio", "lockedEpisodeOne"],
+      "properties": {
+        "minDurationSec": { "type": "integer", "const": 60 },
+        "maxDurationSec": { "type": "integer", "const": 180 },
+        "minFrames": { "type": "integer", "const": 1800 },
+        "maxFrames": { "type": "integer", "const": 5400 },
+        "fps": { "type": "integer", "const": 30 },
+        "aspectRatio": { "type": "string", "const": "9:16" },
+        "lockedEpisodeOne": { "type": "null" }
+      }
+    },
+    "episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "countryCode",
+          "countryNameEn",
+          "countryNameFa",
+          "title",
+          "status",
+          "durationSec",
+          "frames",
+          "fps",
+          "aspectRatio"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "episodeNumber": { "type": ["integer", "null"], "minimum": 1 },
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 numeric 3-digit code matching world-atlas TopoJSON (e.g. '364', '380', '392')"
+          },
+          "countryNameEn": { "type": "string" },
+          "countryNameFa": { "type": "string" },
+          "title": { "type": "string" },
+          "era": { "type": "string", "description": "Historical era / architectural period covered" },
+          "asmrProfile": { "type": "string", "description": "Primary dry foley / ASMR sound profile covered (avoid repeating)" },
+          "status": {
+            "type": "string",
+            "enum": ["research", "prototype", "codex", "colab_render", "audio_sync", "published"]
+          },
+          "durationSec": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 180
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 1800,
+            "maximum": 5400
+          },
+          "fps": {
+            "type": "integer",
+            "const": 30
+          },
+          "aspectRatio": {
+            "type": "string",
+            "const": "9:16"
+          },
+          "blendUrl": { "type": "string", "description": "Google Drive link to .blend file" },
+          "videoUrl": { "type": "string", "description": "Google Drive or YouTube link to final rendered video" },
+          "dossierUrl": { "type": "string", "description": "Optional link to Deep Research dossier" },
+          "notes": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

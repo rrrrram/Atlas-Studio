@@ -1,72 +1,35 @@
-# راهنمای استقرار و راه‌اندازی Atlas Studio («اطلس زنده مینیاتوری»)
+# راهنمای استقرار Atlas Studio PWA v2
 
-این بسته یک وب‌اپلیکیشن پیش‌رونده (PWA) کاملاً ایستا (**HTML / CSS / JS خالص، بدون نیاز به build step**) با همگام‌سازی واقعی با گوگل درایو است.
+این بسته نسخه بازطراحی‌شده و مهندسی‌شده **Atlas Studio v2** است (وب‌اپلیکیشن پیش‌رونده کاملاً ایستا با HTML / CSS / JS خالص، راست‌به‌چپ فارسی و بدون نیاز به build step).
 
----
+## تغییرات کلیدی نسبت به v1
+- **حذف کامل بخش تولیدکننده پرامپت و هرگونه دکمه شبیه‌سازی اجرای ایجنت‌ها** (رعایت دقیق محدودیت‌های محصول v2).
+- **تمرکز انحصاری روی دو ستون اصلی:**
+  1. **دفتر کل تاریخی، تحلیل و گزارش‌گیری:** خواندن/درون‌ریزی/برون‌ریزی `Atlas_Studio/atlas_studio_state.json`، نقشه تعاملی D3 + TopoJSON، تفکیک کشور/تعداد ویدیو/مدت کل/دوره تاریخی و پروفایل ASMR، ردیاب ۶ مرحله‌ای (`Research -> Prototype -> Codex -> Colab Render -> Audio Sync -> Published`)، لینک‌های `.blend` و ویدیوی نهایی، و دروازه اعتبارسنجی اجباری `60–180s (1,800–5,400 frames @ 30fps, 9:16 vertical)`. هیچ کشوری به‌عنوان اپیزود ۱ قفل نمی‌شود.
+  2. **درخت مهندسی‌شده ابزارها و پایپ‌لاین ۰ تا ۱۰۰:** مستندسازی تعاملی تمام گره‌ها (`SSOT`، `N1` تا `N7`، `Backup Hunyuan` و `Core Free Stack`) شامل سهمیه/اشتراک، ورودی‌ها، نقش اصلی، خروجی‌ها، قرارداد تحویل، راهکارهای جایگزین در خطا (Fallbacks)، هشدار لایسنس تجاری Google Flow Music / Lyria 4، و ۶ دروازه کنترل کیفیت و حفاظت از سهمیه.
+- **افزودن فایل‌های رسمی خواندنی توسط ایجنت‌ها:**
+  - `pipeline_spec.json` — مشخصات ماشینی کامل پایپ‌لاین ۰ تا ۱۰۰.
+  - `atlas_studio_state.schema.json` — اسکیما رسمی JSON Schema برای `atlas_studio_state.json`.
+- **سازگاری عقب‌رو در درون‌ریزی:** اگر فایل JSON نسخه v1 (`tiles`) درون‌ریزی شود، به‌صورت خودکار به ساختار `episodes` نسخه v2 تبدیل می‌شود.
 
-## ۱) دیپلوی رایگان در کمتر از ۲ دقیقه
+## روش‌های دیپلوی رایگان
+- **GitHub Pages:** تمام فایل‌های داخل `AtlasStudio_PWA_v2.zip` (همراه پوشه `icons/`) را در ریشه مخزن قرار دهید و در `Settings → Pages` شاخه `main / root` را فعال کنید.
+- **Netlify Drop:** فایل ZIP را استخراج کرده و پوشه آن را روی `app.netlify.com/drop` رها کنید.
+- **Vercel:** پوشه پروژه را بدون هیچ Build Command (حالت Static) دیپلوی کنید.
 
-### روش A: GitHub Pages
-1. یک مخزن (Repository) جدید در GitHub بسازید (مثلاً `atlas-studio-pwa`).
-2. تمام فایل‌های داخل `AtlasStudio_PWA.zip` را (شامل `index.html`، `manifest.json`، `sw.js`، `app.js`، `styles.css`، `drive-sync.js` و پوشه `icons/`) در ریشه مخزن آپلود کنید.
-3. وارد **Settings → Pages** شوید، منبع را روی **Deploy from a branch** و شاخه را روی `main` / `/ (root)` قرار دهید و **Save** بزنید.
-4. پس از حدود ۱ دقیقه آدرس HTTPS شما آماده است: `https://<username>.github.io/atlas-studio-pwa/`
+## اتصال واقعی به Google Drive (`Atlas_Studio/atlas_studio_state.json`)
+1. در Google Cloud Console سرویس **Google Drive API** را فعال کنید.
+2. یک **OAuth Web Application Client ID** بسازید و دامنه HTTPS محل دیپلوی را در `Authorized JavaScript origins` ثبت کنید.
+3. Client ID را در بخش «منبع حقیقت واحد» اپ ذخیره کنید و روی **اتصال به Google Drive** بزنید.
+4. اسکوپ استفاده شده صرفاً `https://www.googleapis.com/auth/drive.file` است.
 
-### روش B: Netlify (Drop)
-1. فایل ZIP را استخراج کنید.
-2. به [app.netlify.com/drop](https://app.netlify.com/drop) بروید و پوشه استخراج‌شده را روی صفحه بکشید و رها کنید.
-3. بلافاصله یک آدرس HTTPS آماده دریافت می‌کنید.
-
-### روش C: Vercel
-1. پوشه پروژه را به یک مخزن GitHub متصل کنید یا با `vercel` CLI در همان پوشه دیپلوی کنید.
-2. نیازی به هیچ تنظیم Build Command یا Output Directory نیست (Static).
-
----
-
-## ۲) ساخت رایگان Google OAuth Web Client ID برای همگام‌سازی با درایو
-
-1. وارد [Google Cloud Console](https://console.cloud.google.com/) شوید و یک پروژه جدید بسازید (مثلاً `Atlas Studio Sync`).
-2. از مسیر **APIs & Services → Library** سرویس **Google Drive API** را جستجو و **Enable** کنید.
-3. در بخش **OAuth consent screen**:
-   - نوع را روی **External** بگذارید.
-   - نام اپ را `Atlas Studio` وارد کنید و ایمیل پشتیبانی را بنویسید.
-   - ایمیل خودتان را در بخش **Test users** اضافه کنید.
-4. در بخش **Credentials → Create Credentials → OAuth client ID**:
-   - گزینه **Web application** را انتخاب کنید.
-   - در **Authorized JavaScript origins** دقیقاً دامنه محل دیپلوی را **بدون اسلش انتهایی** اضافه کنید:
-     - مثال GitHub Pages: `https://<username>.github.io`
-     - مثال Netlify: `https://<your-site>.netlify.app`
-     - مثال تست محلی: `http://localhost:8000`
-5. مقدار **Client ID** (شبیه `12345-abc.apps.googleusercontent.com`) را کپی کنید.
-6. در تب **درایو** اپلیکیشن قرار دهید، روی **ذخیره Client ID** و سپس **اتصال به Google Drive** بزنید.
-
-> **امنیت و دسترسی:** این اپ فقط از اسکوپ محدود `https://www.googleapis.com/auth/drive.file` استفاده می‌کند؛ یعنی تنها به فایل‌هایی دسترسی دارد که خودش در پوشه `Atlas_Studio/atlas_studio_state.json` می‌سازد.
-
----
-
-## ۳) نصب روی گوشی اندروید (Chrome)
-
-1. آدرس HTTPS اپ دیپلوی‌شده را در **Google Chrome** روی اندروید باز کنید.
-2. منوی سه‌نقطه بالا را بزنید و گزینه **Add to Home screen / Install app** را انتخاب کنید.
-3. آیکون `Atlas Studio` به صفحه اصلی گوشی اضافه می‌شود و مانند یک اپلیکیشن مستقل (Standalone) بدون نوار مرورگر و با پشتیبانی آفلاین باز می‌شود.
-
----
-
-## ۴) استفاده از `atlas_studio_state.json` بین موبایل، لپ‌تاپ و ایجنت‌های کدنویسی
-
-- **ذخیره‌سازی خودکار محلی:** تمام تغییرات شما حتی بدون اینترنت در `localStorage` گوشی/مرورگر ذخیره می‌شود.
-- **همگام‌سازی درایو:** با زدن **ذخیره / همگام‌سازی همین حالا** فایل در پوشه `Atlas_Studio/atlas_studio_state.json` آپدیت می‌شود. روی دستگاه دوم کافی است روی **دریافت از Drive** بزنید.
-- **تشخیص تعارض (Conflict Warning):** اگر فایل درایو جدیدتر از آخرین نسخه همگام‌شده دستگاه شما باشد، برنامه هشدار می‌دهد و انتخاب حفظ نسخه درایو یا بازنویسی را به شما می‌سپارد.
-- **استفاده در ایجنت‌ها (Gemini Neon / Codex):** در تب **درایو** می‌توانید فایل JSON را دانلود و مستقیم در اختیار ایجنت قرار دهید، یا از دکمه **کپی تک‌ضربه‌ای پرامپت** داخل شیت هر کشور استفاده کنید که قوانین دائمی **Asset-First**، رندر **Colab T4 Cycles**، مدت **۶۰–۱۸۰ ثانیه @ 30fps** و سینک صدای **Python `pedalboard` + `FFmpeg`** را به‌صورت آماده شامل می‌شود.
-
----
-
-## ۵) ساختار فایل‌های بسته
-
-- `index.html` — پوسته اصلی راست‌به‌چپ فارسی با ۵ تب موبایل‌محور و Bottom Sheet
-- `styles.css` — تم معماری گردویی تیره و کهربایی با فونت `Vazirmatn`
-- `app.js` — نقشه تعاملی D3 + `world-atlas`، مدیریت تایل‌ها، سازنده `timeline_events.json` و مانیفست ویدیوی بلند
-- `drive-sync.js` — همگام‌سازی واقعی با Google Identity Services و Drive REST API v3
-- `manifest.json` — مانیفست نصب PWA
-- `sw.js` — Service Worker برای کش آفلاین App Shell
-- `icons/` — آیکون‌های `icon.svg`، `icon-192.png` و `icon-512.png`
+## ساختار فایل‌های بسته v2
+- `index.html` — پوسته RTL فارسی با ۲ ستون اصلی
+- `styles.css` — تم مهندسی گردویی تیره و کهربایی (واکنش‌گرا در دسکتاپ و موبایل)
+- `pipeline-data.js` — نسخه جاسازی‌شده `pipeline_spec.json` و `atlas_studio_state.schema.json`
+- `app.js` — منطق دفتر کل، اعتبارسنجی ۶۰–۱۸۰ ثانیه، نقشه D3 و درخت تعاملی پایپ‌لاین
+- `drive-sync.js` — همگام‌سازی واقعی با Google Drive REST API v3
+- `pipeline_spec.json` — مشخصات کامل پایپ‌لاین برای خواندن مستقیم ایجنت‌ها
+- `atlas_studio_state.schema.json` — اسکیما رسمی دفتر کل
+- `manifest.json` و `sw.js` — تنظیمات نصب PWA و کش آفلاین نسخه `v2.0.0`
+- `icons/` — آیکون‌های رسمی `icon.svg`، `icon-192.png` و `icon-512.png`

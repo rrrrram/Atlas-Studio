@@ -1,13 +1,16 @@
-/* Atlas Studio — Service Worker (Offline App Shell) */
-const CACHE_NAME = "atlas-studio-shell-v1.0.0";
-const RUNTIME_CACHE = "atlas-studio-runtime-v1.0.0";
+/* Atlas Studio v2 — Service Worker (Offline App Shell) */
+const CACHE_NAME = "atlas-studio-shell-v2.0.0";
+const RUNTIME_CACHE = "atlas-studio-runtime-v2.0.0";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./drive-sync.js",
+  "./pipeline-data.js",
   "./app.js",
+  "./pipeline_spec.json",
+  "./atlas_studio_state.schema.json",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -16,9 +19,7 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(APP_SHELL);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
   );
   self.skipWaiting();
 });
@@ -42,7 +43,6 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Always bypass cache for Google OAuth / Drive API requests
   if (
     url.hostname.includes("googleapis.com") ||
     url.hostname.includes("accounts.google.com") ||
@@ -51,7 +51,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App shell (same-origin): Cache first, update in background
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -71,7 +70,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // External CDN assets (D3, TopoJSON, world-atlas, fonts): Network first with cache fallback
   event.respondWith(
     fetch(request)
       .then((response) => {

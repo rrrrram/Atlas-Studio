@@ -1,15 +1,15 @@
 {
-  "name": "Atlas Studio — اطلس زنده مینیاتوری",
+  "name": "Atlas Studio v2 — داشبورد مهندسی و پایپ‌لاین",
   "short_name": "Atlas Studio",
-  "description": "مدیریت پروژه‌های معماری مینیاتوری، نقشه تعاملی جهان، تایم‌لاین ASMR و همگام‌سازی واقعی با گوگل درایو.",
+  "description": "دفتر کل تاریخی اپیزودها، تحلیل پوشش کشورها و درخت مهندسی‌شده ابزارها و پایپ‌لاین ۰ تا ۱۰۰ (بدون تولیدکننده پرامپت).",
   "dir": "rtl",
   "lang": "fa",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "theme_color": "#1d150f",
-  "background_color": "#120d09",
+  "orientation": "any",
+  "theme_color": "#140f0b",
+  "background_color": "#0d0a07",
   "categories": ["productivity", "utilities", "design"],
   "icons": [
     {
